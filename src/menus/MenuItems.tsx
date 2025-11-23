@@ -1,14 +1,11 @@
 import {
   BoxCubeIcon,
-  // CalenderIcon,
-  // Database,
   GlobeIcon,
   GridIcon,
   ListIcon,
   MapMarkerIcon,
   PageIcon,
   PlayIcon,
-  PlugInIcon,
   TicketIcon,
   TableIcon,
   UserIcon,
@@ -28,11 +25,6 @@ const navItems: NavItem[] = [
     name: "Dashboard",
     subItems: [{ name: "Ecommerce", path: "/", pro: false }],
   },
-  // {
-  //   icon: <CalenderIcon />,
-  //   name: "Calendar",
-  //   path: "/calendar",
-  // },
   {
     icon: <TicketIcon />,
     name: "Show Attributes",

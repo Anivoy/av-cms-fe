@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Table,
   TableBody,
@@ -8,7 +8,17 @@ import {
 } from "@/components/ui/table";
 import Button from "@/components/ui/button/Button";
 import Input from "@/components/form/input/InputField";
-import { FilterIcon, PlusIcon, SearchIcon, UploadIcon, ChevronLeftIcon, DoubleChevronLeftIcon, XMarkIcon } from "@/icons";
+import {
+  FilterIcon,
+  PlusIcon,
+  SearchIcon,
+  UploadIcon,
+  ChevronLeftIcon,
+  DoubleChevronLeftIcon,
+  XMarkIcon,
+  AngleUpIcon,
+  AngleDownIcon
+} from "@/icons";
 import Checkbox from "@/components/form/input/Checkbox";
 import Select from "@/components/form/Select";
 import DatePicker from "@/components/form/date-picker";
@@ -48,7 +58,6 @@ export interface AdvancedTableProps<T> {
   onPaginationChange?: (page: number, limit: number) => void;
   onSortChange?: (sortBy: string | null, sortOrder: 'asc' | 'desc' | null) => void;
   onFilterChange?: (filters: Record<string, any>) => void;
-  globalSearchValue?: string;
   onGlobalSearchChange?: (value: string) => void;
 }
 
@@ -120,7 +129,6 @@ const Pagination = ({
         size="xs"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={disabled || currentPage === 1}
-      // className="px-2"
       >
         <ChevronLeftIcon className="size-4 -mx-1" />
       </Button>
@@ -167,6 +175,20 @@ const Pagination = ({
   );
 };
 
+const useDebounce = (value: string, delay: number = 500) => {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedValue(value);
+    }, delay);
+
+    return () => clearTimeout(handler);
+  }, [value, delay]);
+
+  return debouncedValue;
+};
+
 export default function AdvancedTable<T extends { id: string | number; href?: string }>(
   props: AdvancedTableProps<T>
 ) {
@@ -182,18 +204,34 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
     onPaginationChange,
     onSortChange,
     onFilterChange,
-    globalSearchValue,
     onGlobalSearchChange,
   } = props;
 
-  // Local state for client-side features
-  const [localGlobalSearch, setLocalGlobalSearch] = useState("");
+  const [globalSearchInput, setGlobalSearchInput] = useState("");
   const [selected, setSelected] = useState<Record<string | number, boolean>>({});
   const [localSort, setLocalSort] = useState<{ key: string; direction: "asc" | "desc" } | null>(null);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState<Record<string, any>>({});
 
-  const globalSearch = serverSide && onGlobalSearchChange ? globalSearchValue || "" : localGlobalSearch;
+  // Debounce search value for actual filtering/API calls
+  const debouncedGlobalSearch = useDebounce(globalSearchInput, 500);
+
+  // Debounce filters (for both client and server side)
+  const debouncedFilters = useDebounce(JSON.stringify(filters), 500);
+
+  // Effect to trigger server-side global search changes (debounced)
+  useEffect(() => {
+    if (serverSide && onGlobalSearchChange) {
+      onGlobalSearchChange(debouncedGlobalSearch);
+    }
+  }, [debouncedGlobalSearch, serverSide, onGlobalSearchChange]);
+
+  useEffect(() => {
+    if (serverSide && onFilterChange) {
+      const parsedFilters = JSON.parse(debouncedFilters);
+      onFilterChange(parsedFilters);
+    }
+  }, [debouncedFilters, serverSide, onFilterChange]);
 
   const toggleSelect = (id: string | number) => {
     setSelected((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -226,16 +264,32 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
     });
   }, [data, localSort, serverSide]);
 
-  // Client-side filtering
   const filteredData = useMemo(() => {
     if (serverSide) return sortedData;
-    if (!globalSearch) return sortedData;
-    return sortedData.filter((row) =>
-      Object.values(row).some((val) =>
-        String(val).toLowerCase().includes(globalSearch.toLowerCase())
-      )
-    );
-  }, [sortedData, globalSearch, serverSide]);
+
+    let result = sortedData;
+
+    if (debouncedGlobalSearch) {
+      result = result.filter((row) =>
+        Object.values(row).some((val) =>
+          String(val).toLowerCase().includes(debouncedGlobalSearch.toLowerCase())
+        )
+      );
+    }
+
+    const parsedFilters = JSON.parse(debouncedFilters);
+    if (Object.keys(parsedFilters).length > 0) {
+      result = result.filter((row: any) => {
+        return Object.entries(parsedFilters).every(([key, value]) => {
+          if (!value) return true;
+          const rowValue = row[key];
+          return String(rowValue).toLowerCase().includes(String(value).toLowerCase());
+        });
+      });
+    }
+
+    return result;
+  }, [sortedData, debouncedGlobalSearch, debouncedFilters, serverSide]);
 
   const handleSort = (col: Column<T>) => {
     if (!col.sortable) return;
@@ -269,24 +323,12 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
       delete newFilters[key];
     }
     setFilters(newFilters);
-
-    if (serverSide && onFilterChange) {
-      onFilterChange(newFilters);
-    }
   };
 
   const handleClearFilters = () => {
     setFilters({});
     if (serverSide && onFilterChange) {
       onFilterChange({});
-    }
-  };
-
-  const handleGlobalSearchChange = (value: string) => {
-    if (serverSide && onGlobalSearchChange) {
-      onGlobalSearchChange(value);
-    } else {
-      setLocalGlobalSearch(value);
     }
   };
 
@@ -305,7 +347,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-full">
       <div className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
         <div className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3 w-full md:w-64">
@@ -335,10 +377,10 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
           <div className="flex items-center gap-3">
             <div className="relative">
               <Input
+                key="global-search-input"
                 placeholder="Search"
-                value={globalSearch}
-                onChange={(e) => handleGlobalSearchChange(e.target.value)}
-                disabled={isLoading}
+                value={globalSearchInput}
+                onChange={(e) => setGlobalSearchInput(e.target.value)}
               />
               <span className="absolute z-30 -translate-y-1/2 cursor-pointer right-4 top-1/2">
                 <SearchIcon className="text-gray-500 dark:text-gray-400 size-4" />
@@ -361,7 +403,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
                 <Dropdown
                   isOpen={isFilterOpen}
                   onClose={() => setIsFilterOpen(false)}
-                  className="w-80"
+                  className="w-80 shadow-xl"
                 >
                   <div className="p-4 space-y-4">
                     <div className="flex items-center justify-between mb-2">
@@ -378,10 +420,12 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
                     </div>
 
                     {filterableColumns.map((col) => (
-                      <div key={col.key as string} className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          {col.label}
-                        </label>
+                      <div key={col.key as string} className="space-y-1">
+                        <div>
+                          <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                            {col.label}
+                          </label>
+                        </div>
 
                         {(!col.filterType || col.filterType === 'text') && (
                           <Input
@@ -421,7 +465,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
         </div>
 
         <div className="overflow-x-auto">
-          <Table>
+          <Table className="min-w-full">
             <TableHeader className="border-y border-gray-100 dark:border-white/[0.05]">
               <TableRow>
                 <TableCell isHeader className="px-4 py-3 w-8">
@@ -438,20 +482,37 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
                     key={col.key as string}
                     isHeader
                     className={`
-                      px-4 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400
+                      font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400
                       ${col.noWrap ? "whitespace-nowrap" : ""}
                       ${col.sortable ? "cursor-pointer select-none hover:text-gray-700 dark:hover:text-gray-200" : ""}
                     `}
                   >
                     <div
-                      className="flex items-center gap-2"
+                      className="px-4 py-3 flex items-center gap-2"
                       onClick={() => handleSort(col)}
                     >
                       {col.label}
-                      {col.sortable && localSort?.key === col.key && (
-                        <span className="text-brand-500 dark:text-brand-400">
-                          {localSort.direction === "asc" ? "↑" : "↓"}
-                        </span>
+                      {col.sortable && (
+                        <div className="flex flex-col leading-none">
+                          <AngleUpIcon
+                            className={`
+                              size-2
+                              ${localSort?.key === col.key && localSort.direction === "asc"
+                                ? "text-brand-600 dark:text-brand-500"
+                                : ""
+                              }
+                            `}
+                          />
+                          <AngleDownIcon
+                            className={`
+                              size-2
+                              ${localSort?.key === col.key && localSort.direction === "desc"
+                                ? "text-brand-600 dark:text-brand-500"
+                                : ""
+                              }
+                            `}
+                          />
+                        </div>
                       )}
                     </div>
                   </TableCell>
@@ -540,7 +601,6 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
                 options={pageSizeOptions}
                 defaultValue={String(pagination.limit)}
                 onChange={(value) => onPaginationChange(1, Number(value))}
-                size="xs"
               />
             </div>
 

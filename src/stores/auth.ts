@@ -17,6 +17,7 @@ interface AuthState {
   logoutReason: null | "manual" | "unauthorized";
   setLogoutReason: (r: AuthState["logoutReason"]) => void;
   setAuth: (user: User, token: string) => void;
+  setToken: (token: string) => void;
   clearAuth: () => void;
 }
 
@@ -37,6 +38,7 @@ export const useAuthStore = create<AuthState>()(
           isAdmin: user.role === 'ADMIN',
           logoutReason: null,
         }),
+      setToken: (token) => set({ token }),
       clearAuth: () =>
         set({
           user: null,

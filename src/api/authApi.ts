@@ -14,7 +14,9 @@ interface AuthResponse {
 
 export const authApi = {
   signIn: async (data: SignInFormData): Promise<AuthResponse> => {
-    const response = await axiosInstance.post('/auth/login', data);
+    const response = await axiosInstance.post('/auth/login', data, {
+      withCredentials: true
+    });
     return response.data.data;
   },
 
@@ -23,11 +25,15 @@ export const authApi = {
     const response = await axiosInstance.post('/auth/register-admin', {
       ...signUpData,
       isActive: false,
+    }, {
+      withCredentials: true
     });
     return response.data.data;
   },
 
   signOut: async (): Promise<void> => {
-    await axiosInstance.post('/auth/logout');
+    await axiosInstance.post('/auth/logout', {}, {
+      withCredentials: true,
+    });
   },
 };

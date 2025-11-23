@@ -5,6 +5,7 @@ import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
 import AdvancedTable, { Column } from "@/components/tables/AdvancedTable";
 import { toastAlert } from "@/components/ui/alert/ToastAlert";
+import Badge from "@/components/ui/badge/Badge";
 import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { useApi } from "@/hooks/useApi";
@@ -12,11 +13,11 @@ import { useModal } from "@/hooks/useModal";
 import { PencilIcon, TrashBinIcon } from "@/icons";
 import { DifficultyForm, difficultySchema } from "@/schemas/difficultySchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 
-interface Difficulty {
-  id: number;
+export interface Difficulty {
+  id: string;
   name: string;
   description?: string;
   colorCode?: string;
@@ -40,18 +41,72 @@ export default function Difficulty() {
       filterType: "text",
       noWrap: true
     },
-    { key: "multiplier", label: "Score Multiplier", sortable: true, filterable: true, filterType: "text", noWrap: true },
-    { key: "description", label: "Description", sortable: false, noWrap: true },
-    { key: "colorCode", label: "Color Code", sortable: true, noWrap: true },
+    {
+      key: "multiplier",
+      label: "Score Multiplier",
+      sortable: true,
+      filterable: true,
+      filterType: "text",
+      noWrap: true,
+      render: (value) => value || "-",
+    },
+    {
+      key: "description",
+      label: "Description",
+      sortable: false,
+      filterable: true,
+      filterType: "text",
+      noWrap: true,
+      render: (value) => value || "-",
+    },
+    {
+      key: "colorCode",
+      label: "Color Code",
+      sortable: false,
+      filterable: true,
+      filterType: "text",
+      noWrap: true,
+      render: (value) => value ? (
+        <Badge variant="solid" color="dark" size="sm">
+          {value}
+        </Badge>
+      ) : "-",
+    },
+    {
+      key: "createdAt",
+      label: "Created Date",
+      sortable: true,
+      filterable: true,
+      filterType: "date",
+      render: (value) => new Date(value).toLocaleDateString("en-ID", {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }),
+    },
   ];
+
   const [selected, setSelected] = useState<Difficulty | null>(null);
 
   const difficultyApi = useApi<Difficulty>("difficulty");
 
-  const { data: difficulties = [], isLoading: isLoadingDifficulty } = difficultyApi.useFetchList({
-    page: 1,
-    limit: 10,
+  const { data: response, isLoading: isLoadingDifficulty } = difficultyApi.useFetchListWithMeta({
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    search: globalSearch,
+    ...filters,
   });
+
+  const difficulties = response?.data || [];
+  const meta = {
+    page: response?.meta?.page ?? 1,
+    limit: response?.meta?.limit ?? 10,
+    total: response?.meta?.total ?? 0,
+    totalPages: response?.meta?.totalPages ?? 0,
+  };
 
   const createMutation = difficultyApi.useCreate({
     mutationOptions: {
@@ -129,6 +184,12 @@ export default function Difficulty() {
     }
   };
 
+  const onClose = (key: string, cb?: () => void) => {
+    closeModal(key);
+    setSelected(null);
+    if (cb) cb();
+  }
+
   const onDelete = async (id: string | number) => {
     if (!selected) {
       toastAlert({
@@ -156,10 +217,35 @@ export default function Difficulty() {
   };
 
   const handleDelete = (row: Difficulty) => {
-    console.log("delete")
     setSelected(row);
     openModal("delete");
   }
+
+  const handleImport = () => {
+    toastAlert({
+      variant: "info",
+      title: "Coming Soon",
+      message: "Import feature is coming soon."
+    })
+  };
+
+  const handleGlobalSearchChange = useCallback((value: string) => {
+    setGlobalSearch(value);
+  }, []);
+
+  const handleFilterChange = useCallback((filters: Record<string, any>) => {
+    setFilters(filters);
+  }, []);
+
+  const handleSortChange = useCallback((sortBy: string | null, sortOrder: 'asc' | 'desc' | null) => {
+    setSortBy(sortBy || undefined);
+    setSortOrder(sortOrder || undefined);
+  }, []);
+
+  const handlePaginationChange = useCallback((page: number, limit: number) => {
+    setPage(page);
+    setLimit(limit);
+  }, []);
 
   useEffect(() => {
     if (selected) {
@@ -182,30 +268,48 @@ export default function Difficulty() {
       />
       <PageBreadcrumb pageTitle="List of Difficulty" enableBigTitle />
       <div className="space-y-6">
-        <AdvancedTable columns={dfficultyColumns} data={difficulties} isLoading={isLoadingDifficulty} onCreate={handleCreate} actions={(row) => (
-          <div className="flex items-center gap-2">
-            <Button
-              size="xs"
-              variant="outline"
-              startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
-              onClick={() => handleEdit(row)}
-            >
-              Edit
-            </Button>
+        <AdvancedTable
+          columns={dfficultyColumns}
+          data={difficulties}
+          isLoading={isLoadingDifficulty}
+          onCreate={handleCreate}
+          onImport={handleImport}
 
-            <Button
-              size="xs"
-              variant="outline"
-              startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
-              onClick={() => handleDelete(row)}
-            >
-              Delete
-            </Button>
-          </div>
-        )} />
+          serverSide={true}
+          pagination={meta}
+          onPaginationChange={handlePaginationChange}
+          onSortChange={handleSortChange}
+          onFilterChange={handleFilterChange}
+          onGlobalSearchChange={handleGlobalSearchChange}
+
+          actions={(row) => (
+            <div className="flex items-center gap-2">
+              <Button
+                size="xs"
+                variant="outline"
+                startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
+                onClick={() => handleEdit(row)}
+              >
+                Edit
+              </Button>
+
+              <Button
+                size="xs"
+                variant="outline"
+                startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
+                onClick={() => handleDelete(row)}
+              >
+                Delete
+              </Button>
+            </div>
+          )} />
       </div>
 
-      <Modal isOpen={isOpen("form")} onClose={() => closeModal("form")} className="max-w-[700px] m-4">
+      <Modal
+        isOpen={isOpen("form")}
+        onClose={() => onClose("form", () => reset(defaultValues))}
+        className="max-w-[700px] m-4"
+      >
         <div className="no-scrollbar relative w-full max-w-[700px] overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-11">
 
           <div className="px-2 pr-14">
@@ -268,12 +372,12 @@ export default function Difficulty() {
             </div>
 
             <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
-              <Button size="sm" variant="outline" onClick={() => {
-                closeModal("form");
-                reset(defaultValues);
-                setSelected(null);
-              }}>
-                Close
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => onClose("form", () => reset(defaultValues))}
+              >
+                Cancel
               </Button>
               <Button size="sm" type="submit" loading={
                 createMutation.isPending || updateMutation.isPending
@@ -285,7 +389,7 @@ export default function Difficulty() {
         </div>
       </Modal>
 
-      <Modal isOpen={isOpen("delete")} onClose={() => closeModal("delete")} className="max-w-lg m-4">
+      <Modal isOpen={isOpen("delete")} onClose={() => onClose("delete")} className="max-w-lg m-4">
         <div className="no-scrollbar relative w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-8">
 
           <div className="pr-14">
@@ -298,10 +402,11 @@ export default function Difficulty() {
           </div>
 
           <div className="flex items-center gap-3 mt-6 lg:justify-end">
-            <Button size="sm" variant="outline" onClick={() => {
-              closeModal("delete")
-              setSelected(null);
-            }}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => onClose("delete", () => reset(defaultValues))}
+            >
               Cancel
             </Button>
             <Button size="sm" type="button" loading={

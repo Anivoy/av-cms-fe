@@ -20,7 +20,9 @@ import AppLayout from "@/layout/AppLayout";
 import Home from "@/pages/Dashboard/Home";
 
 import Difficulty from "@/pages/ShowAttributes/Difficulty"
-import Genre from "@/pages/SceneAttributes/Genre";
+import Genre from "@/pages/ShowAttributes/Genre";
+import Season from "@/pages/ShowAttributes/Season";
+import Show from "@/pages/Show";
 
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
@@ -69,10 +71,14 @@ export default function App() {
             {/* Show Attributes */}
             {/* Difficulty */}
             <Route path="/difficulty" element={<Difficulty />} />
+            <Route path="/genre" element={<Genre />} />
+            <Route path="/season" element={<Season />} />
+
+            {/* Show */}
+            <Route path="/show" element={<Show />} />
 
             {/* Scene Attributes */}
             {/* Difficulty */}
-            <Route path="/genre" element={<Genre />} />
           </Route>
 
           {/* Auth Layout */}

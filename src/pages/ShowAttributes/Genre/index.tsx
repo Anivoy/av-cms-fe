@@ -10,104 +10,147 @@ import { Modal } from "@/components/ui/modal";
 import { useApi } from "@/hooks/useApi";
 import { useModal } from "@/hooks/useModal";
 import { PencilIcon, TrashBinIcon } from "@/icons";
-import { DifficultyForm, difficultySchema } from "@/schemas/difficultySchema";
+import { GenreForm, genreSchema } from "@/schemas/genreSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
 
-interface Difficulty {
-  id: number;
+export interface Genre {
+  id: string;
   name: string;
   description?: string;
-  colorCode?: string;
-  multiplier?: number;
+  createdAt: string;
 }
 
-export default function Difficulty() {
-  const dfficultyColumns: Column<Difficulty>[] = [
-    { key: "name", label: "Difficulty Name", sortable: true, noWrap: true },
-    { key: "multiplier", label: "Score Multiplier", sortable: true, noWrap: true },
-    { key: "description", label: "Description", sortable: false, noWrap: true },
-    { key: "colorCode", label: "Color Code", sortable: true, noWrap: true },
+export default function Genre() {
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(10);
+  const [sortBy, setSortBy] = useState<string | undefined>();
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | undefined>();
+  const [filters, setFilters] = useState<Record<string, any>>({});
+  const [globalSearch, setGlobalSearch] = useState<string>("");
+
+  const genreColumns: Column<Genre>[] = [
+    {
+      key: "name",
+      label: "Genre Name",
+      sortable: true,
+      filterable: true,
+      filterType: "text",
+      noWrap: true
+    },
+    {
+      key: "description",
+      label: "Description",
+      sortable: false,
+      filterable: true,
+      filterType: "text",
+      noWrap: true,
+      render: (value) => value || "-",
+    },
+    {
+      key: "createdAt",
+      label: "Created Date",
+      sortable: true,
+      filterable: true,
+      filterType: "date",
+      render: (value) => new Date(value).toLocaleDateString("en-ID", {
+        weekday: "short",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      }),
+    },
   ];
-  const [selected, setSelected] = useState<Difficulty | null>(null);
 
-  const difficultyApi = useApi<Difficulty>("difficulty");
+  const [selected, setSelected] = useState<Genre | null>(null);
 
-  const { data: difficulties = [], isLoading: isLoadingDifficulty } = difficultyApi.useFetchList({
-    page: 1,
-    limit: 10,
+  const genreApi = useApi<Genre>("genre");
+
+  const { data: response, isLoading: isLoadingGenre } = genreApi.useFetchListWithMeta({
+    page,
+    limit,
+    sortBy,
+    sortOrder,
+    search: globalSearch,
+    ...filters,
   });
 
-  const createMutation = difficultyApi.useCreate({
+  const genres = response?.data || [];
+  const meta = {
+    page: response?.meta?.page ?? 1,
+    limit: response?.meta?.limit ?? 10,
+    total: response?.meta?.total ?? 0,
+    totalPages: response?.meta?.totalPages ?? 0,
+  };
+
+  const createMutation = genreApi.useCreate({
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({
           variant: "success",
-          title: "Create Difficulty",
-          message: `New ${data?.name ? `"${data?.name} "` : ""}difficulty has been created successfully.`
+          title: "Create Genre",
+          message: `New ${data?.name ? `"${data?.name} "` : ""}genre has been created successfully.`
         });
         closeModal("form");
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Creating Difficulty",
+        title: "Error Creating Genre",
         message: err?.message || "Something happened, please try again later."
       })
     }
   });
 
-  const updateMutation = difficultyApi.useUpdate({
+  const updateMutation = genreApi.useUpdate({
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({
           variant: "success",
-          title: "Update Difficulty",
-          message: `${data?.name ? `"${data?.name} "` : ""}difficulty has been updated successfully.`
+          title: "Update Genre",
+          message: `${data?.name ? `"${data?.name} "` : ""}genre has been updated successfully.`
         });
         closeModal("form");
         setSelected(null);
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Updating Difficulty",
+        title: "Error Updating Genre",
         message: err?.message || "Something happened, please try again later."
       })
     }
   });
 
-  const deleteMutation = difficultyApi.useDelete({
+  const deleteMutation = genreApi.useDelete({
     mutationOptions: {
       onSuccess: () => {
         toastAlert({
           variant: "success",
-          title: "Delete Difficulty",
-          message: `Difficulty has been deleted successfully.`
+          title: "Delete Genre",
+          message: `Genre has been deleted successfully.`
         });
         closeModal("delete");
         setSelected(null);
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Deleting Difficulty",
+        title: "Error Deleting Genre",
         message: err?.message || "Something happened, please try again later."
       })
     }
   })
 
-  const defaultValues: DifficultyForm = {
+  const defaultValues: GenreForm = {
     name: "",
-    multiplier: 1,
     description: "",
-    colorCode: "",
   }
 
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<DifficultyForm>({
-    resolver: zodResolver(difficultySchema),
+  const { register, handleSubmit, formState: { errors }, reset } = useForm<GenreForm>({
+    resolver: zodResolver(genreSchema),
     defaultValues
   });
 
-  const onSubmit: SubmitHandler<DifficultyForm> = async (values) => {
+  const onSubmit: SubmitHandler<GenreForm> = async (values) => {
     if (selected) {
       await updateMutation.mutateAsync({ id: selected.id, data: values });
     } else {
@@ -119,8 +162,8 @@ export default function Difficulty() {
     if (!selected) {
       toastAlert({
         variant: "error",
-        title: "Error Deleting Difficulty",
-        message: "There's no difficulty selected for deletion."
+        title: "Error Deleting Genre",
+        message: "There's no genre selected for deletion."
       });
       return;
     }
@@ -129,31 +172,55 @@ export default function Difficulty() {
 
   }
 
-  const { isOpen, openModal, closeModal } = useModal("difficultyGroup");
+  const { isOpen, openModal, closeModal } = useModal("genreGroup");
 
   const handleCreate = () => {
     setSelected(null);
     openModal("form");
   };
 
-  const handleEdit = (row: Difficulty) => {
+  const handleEdit = (row: Genre) => {
     setSelected(row);
     openModal("form");
   };
 
-  const handleDelete = (row: Difficulty) => {
+  const handleDelete = (row: Genre) => {
     console.log("delete")
     setSelected(row);
     openModal("delete");
   }
 
+  const handleImport = () => {
+    toastAlert({
+      variant: "info",
+      title: "Coming Soon",
+      message: "Import feature is coming soon."
+    })
+  };
+
+  const handleGlobalSearchChange = useCallback((value: string) => {
+    setGlobalSearch(value);
+  }, []);
+
+  const handleFilterChange = useCallback((filters: Record<string, any>) => {
+    setFilters(filters);
+  }, []);
+
+  const handleSortChange = useCallback((sortBy: string | null, sortOrder: 'asc' | 'desc' | null) => {
+    setSortBy(sortBy || undefined);
+    setSortOrder(sortOrder || undefined);
+  }, []);
+
+  const handlePaginationChange = useCallback((page: number, limit: number) => {
+    setPage(page);
+    setLimit(limit);
+  }, []);
+
   useEffect(() => {
     if (selected) {
       reset({
         name: selected.name,
-        multiplier: selected.multiplier ?? 1,
         description: selected.description ?? "",
-        colorCode: selected.colorCode ?? "",
       });
     } else {
       reset(defaultValues);
@@ -163,32 +230,46 @@ export default function Difficulty() {
   return (
     <>
       <PageMeta
-        title="Difficulty - Anivoy Admin"
+        title="Genre - Anivoy Admin"
         description="List of difficulties for Anivoy Admin"
       />
-      <PageBreadcrumb pageTitle="List of Difficulty" enableBigTitle />
+      <PageBreadcrumb pageTitle="List of Genre" enableBigTitle />
       <div className="space-y-6">
-        <AdvancedTable columns={dfficultyColumns} data={difficulties} isLoading={isLoadingDifficulty} onCreate={handleCreate} actions={(row) => (
-          <div className="flex items-center gap-2">
-            <Button
-              size="xs"
-              variant="outline"
-              startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
-              onClick={() => handleEdit(row)}
-            >
-              Edit
-            </Button>
+        <AdvancedTable
+          columns={genreColumns}
+          data={genres}
+          isLoading={isLoadingGenre}
+          onCreate={handleCreate}
+          onImport={handleImport}
 
-            <Button
-              size="xs"
-              variant="outline"
-              startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
-              onClick={() => handleDelete(row)}
-            >
-              Delete
-            </Button>
-          </div>
-        )} />
+          serverSide={true}
+          pagination={meta}
+          onPaginationChange={handlePaginationChange}
+          onSortChange={handleSortChange}
+          onFilterChange={handleFilterChange}
+          onGlobalSearchChange={handleGlobalSearchChange}
+
+          actions={(row) => (
+            <div className="flex items-center gap-2">
+              <Button
+                size="xs"
+                variant="outline"
+                startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
+                onClick={() => handleEdit(row)}
+              >
+                Edit
+              </Button>
+
+              <Button
+                size="xs"
+                variant="outline"
+                startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
+                onClick={() => handleDelete(row)}
+              >
+                Delete
+              </Button>
+            </div>
+          )} />
       </div>
 
       <Modal isOpen={isOpen("form")} onClose={() => closeModal("form")} className="max-w-[700px] m-4">
@@ -196,56 +277,35 @@ export default function Difficulty() {
 
           <div className="px-2 pr-14">
             <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
-              {selected ? "Edit Difficulty" : "Create Difficulty"}
+              {selected ? "Edit Genre" : "Create Genre"}
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
               {selected
-                ? "Update difficulty settings."
-                : "Create a new difficulty."}
+                ? "Update genre settings."
+                : "Create a new genre."}
             </p>
           </div>
 
           <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
-            <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3">
+            <div className="custom-scrollbar h-[240px] overflow-y-auto px-2 pb-3">
 
-              <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-x-6 gap-y-5">
 
-                <div className="col-span-2 lg:col-span-1">
+                <div className="col-span-2">
                   <Label>Name</Label>
                   <Input
                     type="text"
-                    placeholder="Enter difficulty name"
+                    placeholder="Enter genre name"
                     {...register("name")}
                     error={!!errors.name}
                     hint={errors.name?.message || ""}
                   />
                 </div>
 
-                <div className="col-span-2 lg:col-span-1">
-                  <Label>Multiplier</Label>
-                  <Input
-                    type="number"
-                    placeholder="Enter difficulty multiplier"
-                    step={0.1}
-                    {...register("multiplier", { valueAsNumber: true })}
-                    error={!!errors.multiplier}
-                    hint={errors.multiplier?.message || ""}
-                  />
-                </div>
-
-                <div className="col-span-2">
-                  <Label>Color Code</Label>
-                  <Input
-                    type="text"
-                    placeholder="Enter difficulty color code"
-                    {...register("colorCode")}
-                  />
-                </div>
-
                 <div className="col-span-2">
                   <Label>Description</Label>
                   <TextArea
-                    placeholder="Enter difficulty description"
+                    placeholder="Enter genre description"
                     {...register("description")}
                   />
                 </div>
@@ -276,10 +336,10 @@ export default function Difficulty() {
 
           <div className="pr-14">
             <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
-              Delete Difficulty
+              Delete Genre
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Are you sure you want to delete <b>"{selected?.name}"</b> difficulty?
+              Are you sure you want to delete <b>"{selected?.name}"</b> genre?
             </p>
           </div>
 

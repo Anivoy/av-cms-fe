@@ -21,21 +21,21 @@ export interface ApiError {
   errors?: Record<string, string[]>;
 }
 
+type FilePayload = {
+  file: File | File[];
+  [key: string]: any;
+};
+
 export interface UseApiOptions<TData = any, TError = ApiError> {
-  // Query options
   queryOptions?: Omit<UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn'>;
 
-  // Mutation options
   mutationOptions?: Omit<UseMutationOptions<TData, TError, any>, 'mutationFn'>;
 
-  // Invalidation settings
-  invalidateQueries?: string[] | string; // Query keys to invalidate on mutation
-  invalidateExact?: boolean; // If true, invalidate exact match only
+  invalidateQueries?: string[] | string;
+  invalidateExact?: boolean;
 
-  // Cache settings
-  staleTime?: number; // Default: 5 minutes
+  staleTime?: number;
 
-  // Custom path
   path?: string | ((id?: string | number) => string);
 }
 
@@ -136,7 +136,7 @@ export const useApi = <TData = any>(baseKey: string) => {
       ...options?.queryOptions,
     });
   };
-  
+
   const useFetchListWithMeta = <T = TData[]>(
     params?: Record<string, any>,
     options?: UseApiOptions<ApiResponse<T>>
@@ -348,6 +348,53 @@ export const useApi = <TData = any>(baseKey: string) => {
     });
   };
 
+  const useImport = <TPayload = FilePayload, TResponse = TData[]>(
+    options?: UseApiOptions<TResponse>
+  ) => {
+    const {
+      invalidateQueries = baseKey,
+      invalidateExact = false,
+      path: customPath,
+      mutationOptions,
+    } = options || {};
+
+    return useMutation<TResponse, ApiError, TPayload>({
+      mutationFn: async (data) => {
+        const payload = toFormData(data as Record<string, any>);
+
+        const config: AxiosRequestConfig = {
+          headers: {
+            'Content-Type': 'multipart/form-data'
+          }
+        };
+
+        const path = getPath(baseKey, customPath);
+
+        const response = await axiosInstance.post<ApiResponse<TResponse>>(
+          `${path}/import`,
+          payload,
+          config
+        );
+
+        return response.data.data as TResponse;
+      },
+      onSuccess: (data, variables, context, meta) => {
+        const queries = Array.isArray(invalidateQueries) ? invalidateQueries : [invalidateQueries];
+        queries.forEach(key => {
+          queryClient.invalidateQueries({
+            queryKey: [key],
+            exact: invalidateExact,
+          });
+        });
+
+        mutationOptions?.onSuccess?.(data, variables, context, meta);
+      },
+      onError: mutationOptions?.onError,
+      onMutate: mutationOptions?.onMutate,
+      onSettled: mutationOptions?.onSettled,
+    });
+  };
+
   return {
     useFetchOne,
     useFetchList,
@@ -357,5 +404,6 @@ export const useApi = <TData = any>(baseKey: string) => {
     useUpdateMany,
     useDelete,
     useDeleteMany,
+    useImport,
   };
 };

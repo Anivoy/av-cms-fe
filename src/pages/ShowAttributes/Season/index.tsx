@@ -1,8 +1,8 @@
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import PageMeta from "@/components/common/PageMeta";
 import Input from "@/components/form/input/InputField";
-import TextArea from "@/components/form/input/TextArea";
 import Label from "@/components/form/Label";
+import Select from "@/components/form/Select";
 import AdvancedTable, { Column } from "@/components/tables/AdvancedTable";
 import { toastAlert } from "@/components/ui/alert/ToastAlert";
 import Button from "@/components/ui/button/Button";
@@ -10,19 +10,33 @@ import { Modal } from "@/components/ui/modal";
 import { useApi } from "@/hooks/useApi";
 import { useModal } from "@/hooks/useModal";
 import { PencilIcon, TrashBinIcon } from "@/icons";
-import { GenreForm, genreSchema } from "@/schemas/genreSchema";
+import { SeasonForm, seasonSchema } from "@/schemas/seasonSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useState } from "react";
-import { SubmitHandler, useForm } from "react-hook-form";
+import { useCallback, useEffect, useState } from "react";
+import { Controller, SubmitHandler, useForm } from "react-hook-form";
 
-interface Genre {
-  id: number;
+type Quarter = "Spring" | "Summer" | "Fall" | "Winter";
+
+export interface Season {
+  id: string;
   name: string;
-  description?: string;
+  quarter: Quarter;
+  year: number;
   createdAt: string;
 }
 
-export default function Genre() {
+function getCurrentSeason(): Quarter {
+  const month = new Date().getMonth() + 1;
+
+  if (month >= 3 && month <= 5) return "Spring";
+  if (month >= 6 && month <= 8) return "Summer";
+  if (month >= 9 && month <= 11) return "Fall";
+
+  return "Winter";
+}
+
+
+export default function Season() {
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
   const [sortBy, setSortBy] = useState<string | undefined>();
@@ -30,19 +44,27 @@ export default function Genre() {
   const [filters, setFilters] = useState<Record<string, any>>({});
   const [globalSearch, setGlobalSearch] = useState<string>("");
 
-  const genreColumns: Column<Genre>[] = [
+  const seasonColumns: Column<Season>[] = [
     {
       key: "name",
-      label: "Genre Name",
+      label: "Season Name",
       sortable: true,
       filterable: true,
       filterType: "text",
       noWrap: true
     },
     {
-      key: "description",
-      label: "Description",
-      sortable: false,
+      key: "quarter",
+      label: "Quarter",
+      sortable: true,
+      filterable: true,
+      filterType: "text",
+      noWrap: true
+    },
+    {
+      key: "year",
+      label: "Year",
+      sortable: true,
       filterable: true,
       filterType: "text",
       noWrap: true
@@ -62,11 +84,11 @@ export default function Genre() {
     },
   ];
 
-  const [selected, setSelected] = useState<Genre | null>(null);
+  const [selected, setSelected] = useState<Season | null>(null);
 
-  const genreApi = useApi<Genre>("genre");
+  const seasonApi = useApi<Season>("season");
 
-  const { data: response, isLoading: isLoadingGenre } = genreApi.useFetchListWithMeta({
+  const { data: response, isLoading: isLoadingSeason } = seasonApi.useFetchListWithMeta({
     page,
     limit,
     sortBy,
@@ -75,7 +97,7 @@ export default function Genre() {
     ...filters,
   });
 
-  const genres = response?.data || [];
+  const seasons = response?.data || [];
   const meta = {
     page: response?.meta?.page ?? 1,
     limit: response?.meta?.limit ?? 10,
@@ -83,73 +105,73 @@ export default function Genre() {
     totalPages: response?.meta?.totalPages ?? 0,
   };
 
-  const createMutation = genreApi.useCreate({
+  const createMutation = seasonApi.useCreate({
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({
           variant: "success",
-          title: "Create Genre",
-          message: `New ${data?.name ? `"${data?.name} "` : ""}genre has been created successfully.`
+          title: "Create Season",
+          message: `New ${data?.name ? `"${data?.name} "` : ""}season has been created successfully.`
         });
         closeModal("form");
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Creating Genre",
+        title: "Error Creating Season",
         message: err?.message || "Something happened, please try again later."
       })
     }
   });
 
-  const updateMutation = genreApi.useUpdate({
+  const updateMutation = seasonApi.useUpdate({
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({
           variant: "success",
-          title: "Update Genre",
-          message: `${data?.name ? `"${data?.name} "` : ""}genre has been updated successfully.`
+          title: "Update Season",
+          message: `${data?.name ? `"${data?.name} "` : ""}season has been updated successfully.`
         });
         closeModal("form");
         setSelected(null);
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Updating Genre",
+        title: "Error Updating Season",
         message: err?.message || "Something happened, please try again later."
       })
     }
   });
 
-  const deleteMutation = genreApi.useDelete({
+  const deleteMutation = seasonApi.useDelete({
     mutationOptions: {
       onSuccess: () => {
         toastAlert({
           variant: "success",
-          title: "Delete Genre",
-          message: `Genre has been deleted successfully.`
+          title: "Delete Season",
+          message: `Season has been deleted successfully.`
         });
         closeModal("delete");
         setSelected(null);
       },
       onError: (err) => toastAlert({
         variant: "error",
-        title: "Error Deleting Genre",
+        title: "Error Deleting Season",
         message: err?.message || "Something happened, please try again later."
       })
     }
   })
 
-  const defaultValues: GenreForm = {
-    name: "",
-    description: "",
+  const defaultValues: SeasonForm = {
+    year: new Date().getFullYear(),
+    quarter: getCurrentSeason(),
   }
 
-  const { register, handleSubmit, formState: { errors }, reset } = useForm<GenreForm>({
-    resolver: zodResolver(genreSchema),
+  const { register, control, handleSubmit, formState: { errors }, reset } = useForm<SeasonForm>({
+    resolver: zodResolver(seasonSchema),
     defaultValues
   });
 
-  const onSubmit: SubmitHandler<GenreForm> = async (values) => {
+  const onSubmit: SubmitHandler<SeasonForm> = async (values) => {
     if (selected) {
       await updateMutation.mutateAsync({ id: selected.id, data: values });
     } else {
@@ -161,8 +183,8 @@ export default function Genre() {
     if (!selected) {
       toastAlert({
         variant: "error",
-        title: "Error Deleting Genre",
-        message: "There's no genre selected for deletion."
+        title: "Error Deleting Season",
+        message: "There's no season selected for deletion."
       });
       return;
     }
@@ -171,19 +193,19 @@ export default function Genre() {
 
   }
 
-  const { isOpen, openModal, closeModal } = useModal("genreGroup");
+  const { isOpen, openModal, closeModal } = useModal("seasonGroup");
 
   const handleCreate = () => {
     setSelected(null);
     openModal("form");
   };
 
-  const handleEdit = (row: Genre) => {
+  const handleEdit = (row: Season) => {
     setSelected(row);
     openModal("form");
   };
 
-  const handleDelete = (row: Genre) => {
+  const handleDelete = (row: Season) => {
     console.log("delete")
     setSelected(row);
     openModal("delete");
@@ -197,31 +219,29 @@ export default function Genre() {
     })
   };
 
-  const handlePaginationChange = (newPage: number, newLimit: number) => {
-    setPage(newPage);
-    setLimit(newLimit);
-  };
-
-  const handleSortChange = (newSortBy: string | null, newSortOrder: 'asc' | 'desc' | null) => {
-    setSortBy(newSortBy || undefined);
-    setSortOrder(newSortOrder || undefined);
-  };
-
-  const handleFilterChange = (newFilters: Record<string, any>) => {
-    setFilters(newFilters);
-    setPage(1); // Reset to first page when filters change
-  };
-
-  const handleGlobalSearchChange = (value: string) => {
+  const handleGlobalSearchChange = useCallback((value: string) => {
     setGlobalSearch(value);
-    setPage(1); // Reset to first page when searching
-  };
+  }, []);
+
+  const handleFilterChange = useCallback((filters: Record<string, any>) => {
+    setFilters(filters);
+  }, []);
+
+  const handleSortChange = useCallback((sortBy: string | null, sortOrder: 'asc' | 'desc' | null) => {
+    setSortBy(sortBy || undefined);
+    setSortOrder(sortOrder || undefined);
+  }, []);
+
+  const handlePaginationChange = useCallback((page: number, limit: number) => {
+    setPage(page);
+    setLimit(limit);
+  }, []);
 
   useEffect(() => {
     if (selected) {
       reset({
-        name: selected.name,
-        description: selected.description ?? "",
+        year: selected.year,
+        quarter: selected.quarter,
       });
     } else {
       reset(defaultValues);
@@ -231,15 +251,15 @@ export default function Genre() {
   return (
     <>
       <PageMeta
-        title="Genre - Anivoy Admin"
+        title="Season - Anivoy Admin"
         description="List of difficulties for Anivoy Admin"
       />
-      <PageBreadcrumb pageTitle="List of Genre" enableBigTitle />
+      <PageBreadcrumb pageTitle="List of Season" enableBigTitle />
       <div className="space-y-6">
         <AdvancedTable
-          columns={genreColumns}
-          data={genres}
-          isLoading={isLoadingGenre}
+          columns={seasonColumns}
+          data={seasons}
+          isLoading={isLoadingSeason}
           onCreate={handleCreate}
           onImport={handleImport}
 
@@ -248,7 +268,6 @@ export default function Genre() {
           onPaginationChange={handlePaginationChange}
           onSortChange={handleSortChange}
           onFilterChange={handleFilterChange}
-          globalSearchValue={globalSearch}
           onGlobalSearchChange={handleGlobalSearchChange}
 
           actions={(row) => (
@@ -274,44 +293,57 @@ export default function Genre() {
           )} />
       </div>
 
-      <Modal isOpen={isOpen("form")} onClose={() => closeModal("form")} className="max-w-[700px] m-4">
-        <div className="no-scrollbar relative w-full max-w-[700px] overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-11">
+      <Modal isOpen={isOpen("form")} onClose={() => closeModal("form")} className="max-w-lg m-4">
+        <div className="no-scrollbar relative w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-4 dark:bg-gray-900 lg:p-8">
 
           <div className="px-2 pr-14">
             <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
-              {selected ? "Edit Genre" : "Create Genre"}
+              {selected ? "Edit Season" : "Create Season"}
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
               {selected
-                ? "Update genre settings."
-                : "Create a new genre."}
+                ? "Update season settings."
+                : "Create a new season."}
             </p>
           </div>
 
           <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
-            <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3">
+            <div className="custom-scrollbar h-32 overflow-y-auto px-2 pb-3">
 
               <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
 
-                <div className="col-span-2 lg:col-span-1">
-                  <Label>Name</Label>
+                <div className="col-span-1">
+                  <Label>Quarter</Label>
+                  <Controller
+                    name="quarter"
+                    control={control}
+                    render={({ field }) => (
+                      <Select
+                        options={[
+                          { value: "Spring", label: "Spring" },
+                          { value: "Summer", label: "Summer" },
+                          { value: "Winter", label: "Winter" },
+                          { value: "Fall", label: "Fall" },
+                        ]}
+                        placeholder="Select quarter"
+                        value={field.value}
+                        onChange={field.onChange}
+                        clearable
+                      />
+                    )}
+                  />
+                </div>
+
+                <div className="col-span-1">
+                  <Label>Year</Label>
                   <Input
-                    type="text"
-                    placeholder="Enter genre name"
-                    {...register("name")}
-                    error={!!errors.name}
-                    hint={errors.name?.message || ""}
+                    type="number"
+                    placeholder="Enter year"
+                    {...register("year", { valueAsNumber: true })}
+                    error={!!errors.year}
+                    hint={errors.year?.message || ""}
                   />
                 </div>
-
-                <div className="col-span-2">
-                  <Label>Description</Label>
-                  <TextArea
-                    placeholder="Enter genre description"
-                    {...register("description")}
-                  />
-                </div>
-
               </div>
             </div>
 
@@ -338,10 +370,10 @@ export default function Genre() {
 
           <div className="pr-14">
             <h4 className="mb-2 text-xl font-semibold text-gray-800 dark:text-white/90">
-              Delete Genre
+              Delete Season
             </h4>
             <p className="mb-6 text-sm text-gray-500 dark:text-gray-400 lg:mb-7">
-              Are you sure you want to delete <b>"{selected?.name}"</b> genre?
+              Are you sure you want to delete <b>"{selected?.name}"</b> season?
             </p>
           </div>
 
