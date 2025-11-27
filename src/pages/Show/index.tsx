@@ -35,6 +35,7 @@ export interface Show {
   id: string;
   title: string;
   alternativeTitle?: string | null;
+  cover?: string | null;
   synopsis?: string | null;
   type?: "Series" | "Movie" | null;
   createdAt: string;
@@ -54,16 +55,37 @@ export default function Show() {
 
   const showColumns: Column<Show>[] = [
     {
+      key: "cover",
+      label: "Cover",
+      sortable: false,
+      filterable: false,
+      noWrap: true,
+      render: (value, row) => (
+        <div className="w-12 aspect-square">
+          <img className="w-full h-full object-cover object-center rounded-full" src={value} alt={row.title} />
+        </div>
+      )
+    },
+    {
       key: "title",
       label: "Title",
       sortable: true,
       filterable: true,
       filterType: "text",
-      noWrap: true,
+      // noWrap: true,
     },
     {
       key: "alternativeTitle",
       label: "Alt Title",
+      sortable: true,
+      filterable: true,
+      filterType: "text",
+      // noWrap: true,
+      render: (value) => value || "-",
+    },
+    {
+      key: "type",
+      label: "Type",
       sortable: false,
       filterable: true,
       filterType: "text",
@@ -71,18 +93,9 @@ export default function Show() {
       render: (value) => value || "-",
     },
     {
-      key: "type",
-      label: "Type",
-      sortable: true,
-      filterable: true,
-      filterType: "text",
-      noWrap: true,
-      render: (value) => value || "-",
-    },
-    {
       key: "show",
-      label: "Overall Show",
-      sortable: true,
+      label: "Overall Difficulty",
+      sortable: false,
       filterable: true,
       filterType: "text",
       render: (_, row) => row?.difficulty?.name || "-",
@@ -90,7 +103,7 @@ export default function Show() {
     {
       key: "season",
       label: "Season",
-      sortable: true,
+      sortable: false,
       filterable: true,
       filterType: "text",
       render: (_, row) => row?.season?.name || "-",
@@ -148,7 +161,8 @@ export default function Show() {
     totalPages: response?.meta?.totalPages ?? 0,
   };
 
-  const createMutation = showApi.useCreate({
+  const createMutation = showApi.useCreate<ShowForm, Show>({
+    withFiles: true,
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({
@@ -166,7 +180,8 @@ export default function Show() {
     }
   });
 
-  const updateMutation = showApi.useUpdate({
+  const updateMutation = showApi.useUpdate<ShowForm, Show>({
+    withFiles: true,
     mutationOptions: {
       onSuccess: (data) => {
         toastAlert({

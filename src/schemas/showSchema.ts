@@ -8,6 +8,11 @@ export const showSchema = z.object({
   genreIds: z.array(z.string()).optional(),
   difficultyId: z.uuid("Invalid difficulty ID").optional(),
   seasonId: z.uuid("Invalid season ID").optional(),
+  cover: z.union([
+    z.instanceof(File),
+    z.string(),
+    z.null(),
+  ]).optional(),
 });
 
 export type ShowForm = z.infer<typeof showSchema>;

@@ -5,7 +5,7 @@ import Button from "@/components/ui/button/Button";
 import { Modal } from "@/components/ui/modal";
 import { ShowForm, showSchema } from "@/schemas/showSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Show } from ".";
 import Select from "@/components/form/Select";
@@ -14,6 +14,7 @@ import { Difficulty } from "@/pages/ShowAttributes/Difficulty";
 import { Genre } from "@/pages/ShowAttributes/Genre";
 import { Season } from "@/pages/ShowAttributes/Season";
 import MultiSelect from "@/components/form/MultiSelect";
+import { useDropzone } from "react-dropzone";
 
 interface ShowFormModalProps {
   isLoading: boolean;
@@ -24,6 +25,35 @@ interface ShowFormModalProps {
 }
 
 export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, selected }: ShowFormModalProps) {
+  const [coverImage, setCoverImage] = useState<File | null>(null);
+  const [coverChanged, setCoverChanged] = useState(false);
+
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+  const onDrop = (acceptedFiles: File[]) => {
+    if (acceptedFiles.length > 0) {
+      const file = acceptedFiles[0];
+      setCoverImage(file);
+      setCoverChanged(true);
+
+      const reader = new FileReader();
+      reader.onload = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+  };
+
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: {
+      "image/png": [],
+      "image/jpg": [],
+      "image/jpeg": [],
+      "image/webp": [],
+    },
+    maxFiles: 1,
+  });
+
   const defaultValues: ShowForm = {
     title: "",
     alternativeTitle: undefined,
@@ -31,6 +61,7 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
     type: undefined,
     genreIds: [],
     difficultyId: undefined,
+    cover: undefined,
     seasonId: undefined,
   };
 
@@ -58,25 +89,46 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
   });
 
   useEffect(() => {
-  if (isOpen) {
-    if (selected) {
-      console.log({selected});
-      reset({
-        title: selected.title,
-        alternativeTitle: selected.alternativeTitle ?? "",
-        synopsis: selected.synopsis ?? "",
-        type: (selected.type as "Series" | "Movie") ?? "Series",
-        genreIds: selected.genres?.map((g) => g.id) ?? [],
-        difficultyId: selected.difficulty?.id ?? "",
-        seasonId: selected.season?.id ?? "",
-      });
+    if (isOpen) {
+      if (selected) {
+        reset({
+          title: selected.title,
+          alternativeTitle: selected.alternativeTitle ?? undefined,
+          synopsis: selected.synopsis ?? undefined,
+          type: (selected.type as "Series" | "Movie") ?? undefined,
+          genreIds: selected.genres?.map((g) => g.id) ?? [],
+          difficultyId: selected.difficulty?.id ?? undefined,
+          seasonId: selected.season?.id ?? undefined,
+          cover: selected.cover ?? undefined,
+        });
+
+        if (selected.cover) {
+          setImagePreview(selected.cover);
+          setCoverChanged(false);
+        }
+      } else {
+        reset(defaultValues);
+        setCoverImage(null);
+        setImagePreview(null);
+      }
     } else {
       reset(defaultValues);
+      setCoverImage(null);
+      setImagePreview(null);
     }
-  } else {
-    reset(defaultValues);
-  }
-}, [isOpen, selected]);
+  }, [isOpen, selected]);
+
+
+  const handleFormSubmit = (data: ShowForm) => {
+    const { cover, ...rest } = data;
+    const payload: Partial<ShowForm> & { cover?: File | null } = { ...rest };
+
+    if (coverChanged) {
+      payload.cover = coverImage ?? null;
+    }
+
+    onSubmit(payload as ShowForm);
+  };
 
   return (
     <Modal
@@ -84,6 +136,8 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
       onClose={() => {
         onClose();
         reset(defaultValues);
+        setCoverImage(null);
+        setImagePreview(null);
       }}
       className="max-w-[700px] m-4"
     >
@@ -100,10 +154,71 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
           </p>
         </div>
 
-        <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
+        <form className="flex flex-col" onSubmit={handleSubmit(handleFormSubmit)}>
           <div className="custom-scrollbar h-[450px] overflow-y-auto px-2 pb-3">
 
             <div className="grid grid-cols-1 gap-x-6 gap-y-5 lg:grid-cols-2">
+              <div className="col-span-2">
+                <Label>Cover</Label>
+
+                {!imagePreview && (
+                  <div
+                    {...getRootProps()}
+                    className={`
+                      cursor-pointer rounded-lg border border-dashed p-6 transition
+                      ${isDragActive
+                        ? "border-brand-500 bg-gray-100 dark:bg-gray-800"
+                        : "border-gray-300 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
+                      }
+                    `}
+                  >
+                    <input {...getInputProps()} />
+
+                    <p className="text-center text-sm text-gray-700 dark:text-gray-400">
+                      <strong>Click to upload</strong> or drag & drop an image here
+                    </p>
+                    <p className="mt-1 text-center text-xs text-gray-500 dark:text-gray-500">
+                      PNG, JPG, JPEG, WebP • Max 1 file
+                    </p>
+                  </div>
+                )}
+
+                {imagePreview && (
+                  <div className="relative flex items-start gap-4 mt-2">
+                    <img
+                      src={imagePreview}
+                      alt="Cover"
+                      className="h-64 w-auto rounded-lg object-cover"
+                    />
+
+                    <div className="flex flex-col gap-4">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => {
+                          setCoverImage(null);
+                          setImagePreview(null);
+                          setCoverChanged(true);
+                        }}
+                      >
+                        Clear Image
+                      </Button>
+
+                      <Button
+                        variant="primary"
+                        size="xs"
+                        {...getRootProps()}
+                        className="cursor-pointer"
+                      >
+                        <input {...getInputProps()} />
+                        Change Image
+                      </Button>
+
+                    </div>
+                  </div>
+                )}
+              </div>
+
 
               <div className="col-span-2">
                 <Label>Title</Label>
@@ -217,19 +332,18 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
               onClick={() => {
                 onClose();
                 reset(defaultValues);
+                setCoverImage(null);
+                setImagePreview(null);
               }}
             >
               Close
             </Button>
-            <Button size="sm" type="submit" loading={
-              isLoading
-            }>
+            <Button size="sm" type="submit" loading={isLoading}>
               {selected ? "Save Changes" : "Create"}
             </Button>
           </div>
         </form>
       </div>
     </Modal>
-
   )
 }
