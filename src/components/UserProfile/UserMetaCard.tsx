@@ -37,7 +37,7 @@ export default function UserMetaCard() {
           <Button
             size="sm"
             type="button"
-            variant="outline"
+            variant="outlined"
             onClick={handleSignOut}
             startIcon={
               <svg

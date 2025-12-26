@@ -22,7 +22,19 @@ import Home from "@/pages/Dashboard/Home";
 import Difficulty from "@/pages/ShowAttributes/Difficulty"
 import Genre from "@/pages/ShowAttributes/Genre";
 import Season from "@/pages/ShowAttributes/Season";
+
 import Show from "@/pages/Show";
+
+import Region from "@/pages/SceneAttributes/Region"
+import Prefecture from "@/pages/SceneAttributes/Prefecture"
+import City from "@/pages/SceneAttributes/City"
+
+import Scene from "@/pages/Scene";
+import SceneCreate from "@/pages/Scene/Create";
+import SceneDetail from "@/pages/Scene/Detail";
+
+import GameMode from "@/pages/GameMode";
+import GameModeCreate from "@/pages/GameMode/Create";
 
 import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { ProtectedRoute } from "@/routes/ProtectedRoute";
@@ -78,7 +90,19 @@ export default function App() {
             <Route path="/show" element={<Show />} />
 
             {/* Scene Attributes */}
-            {/* Difficulty */}
+            <Route path="/region" element={<Region />} />
+            <Route path="/prefecture" element={<Prefecture />} />
+            <Route path="/city" element={<City />} />
+
+            {/* Scene */}
+            <Route path="/scene" element={<Scene />} />
+            <Route path="/scene/create" element={<SceneCreate />} />
+            <Route path="/scene/id/:id" element={<SceneDetail />} />
+            
+            {/* Game Mode */}
+            <Route path="/game-mode" element={<GameMode />} />
+            <Route path="/game-mode/create" element={<GameModeCreate />} />
+
           </Route>
 
           {/* Auth Layout */}

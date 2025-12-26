@@ -13,37 +13,7 @@ import { useCallback, useState } from "react";
 import { SubmitHandler } from "react-hook-form";
 import ShowFormModal from "./ShowFormModal";
 
-export interface Difficulty {
-  id: string;
-  name: string;
-  colorCode: string;
-}
-
-export interface SeasonInfo {
-  id: string;
-  name: string;
-  year: number;
-  quarter: string;
-}
-
-export interface Genre {
-  id: string;
-  name: string;
-}
-
-export interface Show {
-  id: string;
-  title: string;
-  alternativeTitle?: string | null;
-  cover?: string | null;
-  synopsis?: string | null;
-  type?: "Series" | "Movie" | null;
-  createdAt: string;
-  updatedAt: string;
-  difficulty?: Difficulty | null;
-  season?: SeasonInfo | null;
-  genres?: Genre[] | null;
-}
+import type { Show } from "@/types/show";
 
 export default function Show() {
   const [page, setPage] = useState<number>(1);
@@ -290,7 +260,7 @@ export default function Show() {
     <>
       <PageMeta
         title="Show - Anivoy Admin"
-        description="List of difficulties for Anivoy Admin"
+        description="List of shows for Anivoy Admin"
       />
       <PageBreadcrumb pageTitle="List of Show" enableBigTitle />
       <div className="space-y-6">
@@ -312,7 +282,7 @@ export default function Show() {
             <div className="flex items-center gap-2">
               <Button
                 size="xs"
-                variant="outline"
+                variant="outlined"
                 startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
                 onClick={() => handleEdit(row)}
               >
@@ -321,7 +291,8 @@ export default function Show() {
 
               <Button
                 size="xs"
-                variant="outline"
+                color="error"
+                variant="outlined"
                 startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
                 onClick={() => handleDelete(row)}
               >
@@ -356,13 +327,13 @@ export default function Show() {
           </div>
 
           <div className="flex items-center gap-3 mt-6 lg:justify-end">
-            <Button size="sm" variant="outline" onClick={() => {
+            <Button size="sm" variant="outlined" onClick={() => {
               closeModal("show-delete")
               setSelected(null);
             }}>
               Cancel
             </Button>
-            <Button size="sm" type="button" loading={
+            <Button size="sm" color="error" type="button" loading={
               deleteMutation.isPending
             }
               onClick={() => selected && onDelete(selected.id)}>

@@ -16,10 +16,10 @@ export default function Buttons() {
         {/* Primary Button */}
         <ComponentCard title="Primary Button">
           <div className="flex items-center gap-5">
-            <Button size="sm" variant="primary">
+            <Button size="sm" variant="contained">
               Button Text
             </Button>
-            <Button size="md" variant="primary">
+            <Button size="md" variant="contained">
               Button Text
             </Button>
           </div>
@@ -29,14 +29,14 @@ export default function Buttons() {
           <div className="flex items-center gap-5">
             <Button
               size="sm"
-              variant="primary"
+              variant="contained"
               startIcon={<BoxIcon className="size-5" />}
             >
               Button Text
             </Button>
             <Button
               size="md"
-              variant="primary"
+              variant="contained"
               startIcon={<BoxIcon className="size-5" />}
             >
               Button Text
@@ -48,14 +48,14 @@ export default function Buttons() {
           <div className="flex items-center gap-5">
             <Button
               size="sm"
-              variant="primary"
+              variant="contained"
               endIcon={<BoxIcon className="size-5" />}
             >
               Button Text
             </Button>
             <Button
               size="md"
-              variant="primary"
+              variant="contained"
               endIcon={<BoxIcon className="size-5" />}
             >
               Button Text
@@ -66,10 +66,10 @@ export default function Buttons() {
         <ComponentCard title="Secondary Button">
           <div className="flex items-center gap-5">
             {/* Outline Button */}
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outlined">
               Button Text
             </Button>
-            <Button size="md" variant="outline">
+            <Button size="md" variant="outlined">
               Button Text
             </Button>
           </div>
@@ -79,14 +79,14 @@ export default function Buttons() {
           <div className="flex items-center gap-5">
             <Button
               size="sm"
-              variant="outline"
+              variant="outlined"
               startIcon={<BoxIcon className="size-5" />}
             >
               Button Text
             </Button>
             <Button
               size="md"
-              variant="outline"
+              variant="outlined"
               startIcon={<BoxIcon className="size-5" />}
             >
               Button Text
@@ -98,14 +98,14 @@ export default function Buttons() {
           <div className="flex items-center gap-5">
             <Button
               size="sm"
-              variant="outline"
+              variant="outlined"
               endIcon={<BoxIcon className="size-5" />}
             >
               Button Text
             </Button>
             <Button
               size="md"
-              variant="outline"
+              variant="outlined"
               endIcon={<BoxIcon className="size-5" />}
             >
               Button Text

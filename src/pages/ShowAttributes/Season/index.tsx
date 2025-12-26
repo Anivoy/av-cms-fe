@@ -252,7 +252,7 @@ export default function Season() {
     <>
       <PageMeta
         title="Season - Anivoy Admin"
-        description="List of difficulties for Anivoy Admin"
+        description="List of seasons for Anivoy Admin"
       />
       <PageBreadcrumb pageTitle="List of Season" enableBigTitle />
       <div className="space-y-6">
@@ -274,7 +274,7 @@ export default function Season() {
             <div className="flex items-center gap-2">
               <Button
                 size="xs"
-                variant="outline"
+                variant="outlined"
                 startIcon={<PencilIcon className="size-4 -ml-[2px]" />}
                 onClick={() => handleEdit(row)}
               >
@@ -283,7 +283,8 @@ export default function Season() {
 
               <Button
                 size="xs"
-                variant="outline"
+                color="error"
+                variant="outlined"
                 startIcon={<TrashBinIcon className="size-4 -ml-[2px]" />}
                 onClick={() => handleDelete(row)}
               >
@@ -348,7 +349,7 @@ export default function Season() {
             </div>
 
             <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
-              <Button size="sm" variant="outline" onClick={() => {
+              <Button size="sm" variant="outlined" onClick={() => {
                 closeModal("form");
                 reset(defaultValues);
                 setSelected(null);
@@ -378,13 +379,13 @@ export default function Season() {
           </div>
 
           <div className="flex items-center gap-3 mt-6 lg:justify-end">
-            <Button size="sm" variant="outline" onClick={() => {
+            <Button size="sm" variant="outlined" onClick={() => {
               closeModal("delete")
               setSelected(null);
             }}>
               Cancel
             </Button>
-            <Button size="sm" type="button" loading={
+            <Button size="sm" color="error" type="button" loading={
               deleteMutation.isPending
             }
               onClick={() => selected && onDelete(selected.id)}>

@@ -116,19 +116,21 @@ const Pagination = ({
   return (
     <div className="flex items-center gap-1">
       <Button
-        variant="outline"
+        variant="outlined"
         size="xs"
         onClick={() => onPageChange(1)}
         disabled={disabled || currentPage === 1}
+        className="px-3"
       >
         <DoubleChevronLeftIcon className="size-4 -mx-1" />
       </Button>
 
       <Button
-        variant="outline"
+        variant="outlined"
         size="xs"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={disabled || currentPage === 1}
+        className="px-3"
       >
         <ChevronLeftIcon className="size-4 -mx-1" />
       </Button>
@@ -141,7 +143,7 @@ const Pagination = ({
         ) : (
           <Button
             key={page}
-            variant={currentPage === page ? "primary" : "outline"}
+            variant={currentPage === page ? "contained" : "outlined"}
             size="xs"
             onClick={() => onPageChange(page as number)}
             disabled={disabled}
@@ -153,21 +155,21 @@ const Pagination = ({
       ))}
 
       <Button
-        variant="outline"
+        variant="outlined"
         size="xs"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={disabled || currentPage === totalPages}
-        className="px-2"
+        className="px-3"
       >
         <ChevronLeftIcon className="size-4 -mx-1 rotate-180" />
       </Button>
 
       <Button
-        variant="outline"
+        variant="outlined"
         size="xs"
         onClick={() => onPageChange(totalPages)}
         disabled={disabled || currentPage === totalPages}
-        className="px-2"
+        className="px-3"
       >
         <DoubleChevronLeftIcon className="size-4 -mx-1 rotate-180" />
       </Button>
@@ -363,7 +365,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
             )}
             {onImport && (
               <Button
-                variant="outline"
+                variant="outlined"
                 size="sm"
                 startIcon={<UploadIcon className="size-4" />}
                 onClick={onImport}
@@ -390,7 +392,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
             {filterableColumns.length > 0 && (
               <div className="relative">
                 <Button
-                  variant="outline"
+                  variant="outlined"
                   size="sm"
                   startIcon={<FilterIcon className="size-4" />}
                   onClick={() => setIsFilterOpen(!isFilterOpen)}
@@ -403,7 +405,7 @@ export default function AdvancedTable<T extends { id: string | number; href?: st
                 <Dropdown
                   isOpen={isFilterOpen}
                   onClose={() => setIsFilterOpen(false)}
-                  className="w-80 shadow-xl"
+                  className="w-80 max-h-[360px] overflow-y-auto shadow-xl"
                 >
                   <div className="p-4 space-y-4">
                     <div className="flex items-center justify-between mb-2">

@@ -7,9 +7,9 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute = ({ children }: ProtectedRouteProps) => {
-  const { isAuthenticated, logoutReason, setLogoutReason } = useAuthStore();
+  const { isAuthenticated, isAdmin, logoutReason, setLogoutReason } = useAuthStore();
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !isAdmin) {
     if (!logoutReason) {
       setLogoutReason("unauthorized");
     }

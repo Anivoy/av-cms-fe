@@ -7,14 +7,15 @@ import { ShowForm, showSchema } from "@/schemas/showSchema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
-import { Show } from ".";
 import Select from "@/components/form/Select";
 import { useApi } from "@/hooks/useApi";
-import { Difficulty } from "@/pages/ShowAttributes/Difficulty";
-import { Genre } from "@/pages/ShowAttributes/Genre";
-import { Season } from "@/pages/ShowAttributes/Season";
 import MultiSelect from "@/components/form/MultiSelect";
 import { useDropzone } from "react-dropzone";
+
+import { Difficulty } from "@/types/difficulty";
+import { Genre } from "@/types/genre";
+import { Season } from "@/types/season";
+import type { Show } from "@/types/show";
 
 interface ShowFormModalProps {
   isLoading: boolean;
@@ -194,7 +195,7 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
                     <div className="flex flex-col gap-4">
                       <Button
                         size="xs"
-                        variant="outline"
+                        variant="outlined"
                         onClick={() => {
                           setCoverImage(null);
                           setImagePreview(null);
@@ -205,7 +206,7 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
                       </Button>
 
                       <Button
-                        variant="primary"
+                        variant="contained"
                         size="xs"
                         {...getRootProps()}
                         className="cursor-pointer"
@@ -328,7 +329,7 @@ export default function ShowFormModal({ isLoading, isOpen, onSubmit, onClose, se
           <div className="flex items-center gap-3 px-2 mt-6 lg:justify-end">
             <Button
               size="sm"
-              variant="outline"
+              variant="outlined"
               onClick={() => {
                 onClose();
                 reset(defaultValues);

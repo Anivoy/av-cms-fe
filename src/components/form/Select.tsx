@@ -20,6 +20,7 @@ interface SelectProps {
   isOptionEqual?: (option: Option, value: string) => boolean;
   getOptionLabel?: (option: Option) => string;
   searchable?: boolean;
+  loading?: boolean;
   onSearchChange?: (query: string) => void;
   filterOptions?: (options: Option[], query: string) => Option[]
 }
@@ -37,6 +38,7 @@ const Select: React.FC<SelectProps> = ({
   isOptionEqual = (option, val) => option.value === val,
   getOptionLabel = (option) => option.label,
   searchable = false,
+  loading = false,
   onSearchChange,
   filterOptions,
 }) => {
@@ -97,7 +99,6 @@ const Select: React.FC<SelectProps> = ({
     return () => document.removeEventListener("mousedown", handleMousedown);
   }, [isOpen]);
 
-  // update position on open, resize, scroll
   useEffect(() => {
     if (!isOpen) return;
     updatePosition();
@@ -110,10 +111,35 @@ const Select: React.FC<SelectProps> = ({
     };
   }, [isOpen]);
 
-  const handleSelect = (val: string) => {
-    if (!isControlled) {
-      setInternalValue(val);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isSelectingRef = useRef(false);
+
+  useEffect(() => {
+    if (!onSearchChange) return;
+
+    if (isSelectingRef.current) {
+      isSelectingRef.current = false;
+      return;
     }
+
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    searchTimeoutRef.current = setTimeout(() => {
+      onSearchChange(searchQuery);
+    }, 700);
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  const handleSelect = (val: string) => {
+    setInternalValue(val);
+    isSelectingRef.current = true;
     onChange?.(val);
     setIsOpen(false);
     setSearchQuery("");
@@ -121,12 +147,11 @@ const Select: React.FC<SelectProps> = ({
 
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!isControlled) {
-      setInternalValue(undefined);
-    }
+    setInternalValue(undefined);
     onChange?.(null);
     setIsOpen(false);
     setSearchQuery("");
+    onSearchChange?.("");
   };
 
   const defaultFilter = (opts: Option[], query: string) =>
@@ -136,6 +161,11 @@ const Select: React.FC<SelectProps> = ({
 
 
   const filteredOptions = useMemo(() => {
+    if (selectedValue && searchable && !searchQuery && onSearchChange) {
+      const selected = options.find(o => isOptionEqual(o, selectedValue));
+      return selected ? [selected] : options;
+    }
+
     if (!searchable || !searchQuery) return options;
 
     if (onSearchChange) {
@@ -178,7 +208,6 @@ const Select: React.FC<SelectProps> = ({
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
-                onSearchChange?.(e.target.value);
               }}
               onClick={(e) => {
                 e.stopPropagation();
@@ -199,7 +228,7 @@ const Select: React.FC<SelectProps> = ({
         </div>
 
         <div className="flex items-center gap-1 text-gray-700 dark:text-gray-400">
-          {clearable && selectedValue && (
+          {clearable && selectedOption && (
             <button
               type="button"
               onClick={handleClear}
@@ -216,6 +245,7 @@ const Select: React.FC<SelectProps> = ({
       </div>
 
       {/* Dropdown (portal) */}
+      {/* Dropdown (portal) */}
       {typeof document !== "undefined" && menuStyles && isOpen
         ? createPortal(
           <div
@@ -229,24 +259,37 @@ const Select: React.FC<SelectProps> = ({
             }}
             className="mt-1 max-h-60 overflow-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-lg"
           >
-            {filteredOptions.map((option) => {
-              const isSelected = isOptionEqual(option, selectedValue ?? "");
-              return (
-                <div
-                  key={option.value}
-                  onClick={() => handleSelect(option.value)}
-                  className={`
-                      cursor-pointer px-3 py-2 text-sm transition
-                      ${isSelected
-                      ? "bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400"
-                      : "text-gray-800 dark:text-white/90 hover:bg-gray-50 dark:hover:bg-gray-800"
-                    }
-                    `}
-                >
-                  {getOptionLabel(option)}
-                </div>
-              );
-            })}
+            {loading ? (
+              /* Loading State */
+              <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                Loading...
+              </div>
+            ) : filteredOptions.length === 0 ? (
+              /* No Data Found */
+              <div className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                No data found
+              </div>
+            ) : (
+              /* Options */
+              filteredOptions.map((option) => {
+                const isSelected = isOptionEqual(option, selectedValue ?? "");
+                return (
+                  <div
+                    key={option.value}
+                    onClick={() => handleSelect(option.value)}
+                    className={`
+                  cursor-pointer px-3 py-2 text-sm transition
+                  ${isSelected
+                        ? "bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400"
+                        : "text-gray-800 dark:text-white/90 hover:bg-gray-50 dark:hover:bg-gray-800"
+                      }
+                `}
+                  >
+                    {getOptionLabel(option)}
+                  </div>
+                );
+              })
+            )}
           </div>,
           document.body
         )
